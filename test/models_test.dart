@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:codevault/models/comment.dart';
 import 'package:codevault/models/model_parsing.dart';
 import 'package:codevault/models/project.dart';
-import 'package:codevault/services/project_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -109,16 +108,6 @@ void main() {
         }),
         throwsA(isA<DataParseException>()),
       );
-    });
-  });
-
-  group('AssetProjectRepository', () {
-    test('carrega e desserializa os assets JSON empacotados', () async {
-      final data = await const AssetProjectRepository().load();
-
-      expect(data.users, isNotEmpty);
-      expect(data.projects, isNotEmpty);
-      expect(data.comments, isNotEmpty);
     });
   });
 }

@@ -7,16 +7,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:codevault/main.dart';
-import 'package:codevault/models/app_user.dart';
-import 'package:codevault/models/comment.dart';
-import 'package:codevault/models/model_parsing.dart';
-import 'package:codevault/models/project.dart';
 import 'package:codevault/services/api/api_client.dart';
 import 'package:codevault/services/api/auth_api.dart';
 import 'package:codevault/services/api/comment_api.dart';
 import 'package:codevault/services/api/favorite_api.dart';
 import 'package:codevault/services/api/project_api.dart';
-import 'package:codevault/services/project_repository.dart';
 
 http.Response _jsonResponse(Object? body, {int status = 200}) {
   final encoded = body == null ? '' : jsonEncode(body);
@@ -567,65 +562,8 @@ List<Map<String, dynamic>> _manyProjects(int count) => [
     },
 ];
 
-class FakeRepository implements ProjectRepository {
-  @override
-  Future<AppData> load() async => AppData(
-    users: const [
-      AppUser(id: 'u1', displayName: 'Ana Souza', username: 'ana.souza'),
-      AppUser(id: 'u2', displayName: 'Bruno Lima', username: 'bruno.lima'),
-    ],
-    projects: const [
-      Project(
-        id: 'p1',
-        name: 'Projeto Teste',
-        description: 'Descrição do projeto de teste.',
-        languages: ['Dart'],
-        technologies: ['Flutter'],
-        status: ProjectStatus.inDevelopment,
-        ownerId: 'u1',
-        ownerName: 'Ana Souza',
-      ),
-      Project(
-        id: 'p2',
-        name: 'Segundo Projeto',
-        description: 'Outra descrição.',
-        languages: ['Python'],
-        technologies: ['Django'],
-        status: ProjectStatus.completed,
-        ownerId: 'u2',
-        ownerName: 'Bruno Lima',
-      ),
-    ],
-    comments: [
-      Comment(
-        id: 'c1',
-        projectId: 'p1',
-        authorId: 'u2',
-        authorName: 'Bruno Lima',
-        content: 'Comentário inicial.',
-        createdAt: DateTime.utc(2026, 9, 2, 14, 30),
-      ),
-    ],
-  );
-}
-
-/// Repository whose data loading always fails (used to test the error state).
-class FailingRepository implements ProjectRepository {
-  @override
-  Future<AppData> load() async =>
-      throw const DataParseException('Falha simulada ao ler os arquivos.');
-}
-
-/// Repository that loads successfully but with no data (empty states).
-class EmptyRepository implements ProjectRepository {
-  @override
-  Future<AppData> load() async =>
-      const AppData(users: [], projects: [], comments: []);
-}
-
 Future<void> pumpApp(
   WidgetTester tester, [
-  ProjectRepository? repository,
   AuthApi? authApi,
   ProjectApi? projectApi,
   CommentApi? commentApi,
@@ -638,7 +576,6 @@ Future<void> pumpApp(
 
   await tester.pumpWidget(
     CodeVaultApp(
-      repository: repository ?? FakeRepository(),
       authApi: authApi ?? fakeAuthApi(),
       projectApi: projectApi ?? FakeProjectBackend().api,
       commentApi: commentApi ?? FakeCommentBackend().api,
@@ -741,7 +678,7 @@ void main() {
 
   testWidgets('cadastra um projeto após o login', (tester) async {
     final backend = FakeProjectBackend();
-    await pumpApp(tester, null, null, backend.api);
+    await pumpApp(tester, null, backend.api);
     await login(tester, 'ana.souza', 'test-password-ana');
 
     await tester.tap(find.byKey(const Key('new_project_fab')));
@@ -769,7 +706,7 @@ void main() {
     tester,
   ) async {
     final backend = FakeProjectBackend()..failCreate = true;
-    await pumpApp(tester, null, null, backend.api);
+    await pumpApp(tester, null, backend.api);
     await login(tester, 'ana.souza', 'test-password-ana');
 
     await tester.tap(find.byKey(const Key('new_project_fab')));
@@ -789,7 +726,7 @@ void main() {
 
   testWidgets('carrega mais projetos ao rolar a lista', (tester) async {
     final backend = FakeProjectBackend(projects: _manyProjects(25));
-    await pumpApp(tester, null, null, backend.api);
+    await pumpApp(tester, null, backend.api);
 
     expect(backend.listCalls, 1);
     expect(find.text('Projeto 1'), findsOneWidget);
@@ -803,7 +740,7 @@ void main() {
 
   testWidgets('erro ao carregar mais permite tentar novamente', (tester) async {
     final backend = FakeProjectBackend(projects: _manyProjects(15));
-    await pumpApp(tester, null, null, backend.api);
+    await pumpApp(tester, null, backend.api);
     backend.failNextList = true;
 
     await tester.drag(find.byType(ListView), const Offset(0, -4000));
@@ -824,7 +761,7 @@ void main() {
 
   testWidgets('falha da API no catálogo exibe tela de erro', (tester) async {
     final backend = FakeProjectBackend()..failNextList = true;
-    await pumpApp(tester, null, null, backend.api);
+    await pumpApp(tester, null, backend.api);
 
     expect(find.text('Não foi possível carregar'), findsOneWidget);
     expect(
@@ -835,7 +772,7 @@ void main() {
 
   testWidgets('meus projetos consulta o endpoint autenticado', (tester) async {
     final backend = FakeProjectBackend();
-    await pumpApp(tester, null, null, backend.api);
+    await pumpApp(tester, null, backend.api);
     await login(tester, 'ana.souza', 'test-password-ana');
 
     await openDrawerRoute(tester, const Key('drawer_my_projects'));
@@ -884,7 +821,7 @@ void main() {
     tester,
   ) async {
     final backend = FakeFavoriteBackend();
-    await pumpApp(tester, null, null, null, null, backend.api);
+    await pumpApp(tester, null, null, null, backend.api);
     await login(tester, 'ana.souza', 'test-password-ana');
 
     backend.failNextList = true;
@@ -910,7 +847,7 @@ void main() {
         'u1': {'p1'},
       },
     );
-    await pumpApp(tester, null, null, null, null, backend.api);
+    await pumpApp(tester, null, null, null, backend.api);
     await login(tester, 'ana.souza', 'test-password-ana');
 
     await openDrawerRoute(tester, const Key('drawer_favorites'));
@@ -935,7 +872,6 @@ void main() {
     );
     await pumpApp(
       tester,
-      null,
       null,
       FakeProjectBackend(projects: projects).api,
       null,
@@ -993,7 +929,6 @@ void main() {
 
     await tester.pumpWidget(
       CodeVaultApp(
-        repository: FakeRepository(),
         authApi: fakeAuthApi(),
         projectApi: FakeProjectBackend().api,
         commentApi: commentBackend.api,
@@ -1017,7 +952,7 @@ void main() {
     tester,
   ) async {
     final commentBackend = FakeCommentBackend()..failNextList = true;
-    await pumpApp(tester, null, null, null, commentBackend.api);
+    await pumpApp(tester, null, null, commentBackend.api);
 
     await tester.tap(find.text('Projeto Teste'));
     await tester.pumpAndSettle();
@@ -1039,7 +974,7 @@ void main() {
     tester,
   ) async {
     final commentBackend = FakeCommentBackend()..failCreate = true;
-    await pumpApp(tester, null, null, null, commentBackend.api);
+    await pumpApp(tester, null, null, commentBackend.api);
     await login(tester, 'ana.souza', 'test-password-ana');
 
     await tester.tap(find.text('Projeto Teste'));
@@ -1063,7 +998,7 @@ void main() {
 
   testWidgets('exibe estado vazio quando não há projetos', (tester) async {
     final emptyBackend = FakeProjectBackend(projects: []);
-    await pumpApp(tester, EmptyRepository(), null, emptyBackend.api);
+    await pumpApp(tester, null, emptyBackend.api);
 
     expect(find.text('Nenhum projeto cadastrado'), findsOneWidget);
   });
@@ -1071,11 +1006,22 @@ void main() {
   testWidgets(
     'exibe tela de erro com nova tentativa quando o carregamento falha',
     (tester) async {
-      await pumpApp(tester, FailingRepository());
+      final backend = FakeProjectBackend()..failNextList = true;
+      await pumpApp(tester, null, backend.api);
 
       expect(find.text('Não foi possível carregar'), findsOneWidget);
-      expect(find.text('Falha simulada ao ler os arquivos.'), findsOneWidget);
+      expect(
+        find.text(
+          'Serviço indisponível no momento. Tente novamente mais tarde.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Tentar novamente'), findsOneWidget);
+
+      await tester.tap(find.text('Tentar novamente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Projeto Teste'), findsOneWidget);
     },
   );
 
@@ -1091,7 +1037,7 @@ void main() {
         }),
       ),
     );
-    await pumpApp(tester, null, authApi);
+    await pumpApp(tester, authApi);
 
     await tester.tap(find.byKey(const Key('new_project_fab')));
     await tester.pumpAndSettle();

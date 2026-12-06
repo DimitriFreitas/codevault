@@ -12,7 +12,6 @@ import '../services/api/auth_api.dart';
 import '../services/api/comment_api.dart';
 import '../services/api/favorite_api.dart';
 import '../services/api/project_api.dart';
-import '../services/project_repository.dart';
 import '../services/token_store.dart';
 
 /// Loading lifecycle of the initial data.
@@ -22,11 +21,9 @@ enum AppStatus { loading, ready, error }
 /// comment state for the app.
 ///
 /// Projects, comments and favorites come from their respective backend
-/// services. The static repository is still loaded for the legacy user data used
-/// by features that have not been migrated yet.
+/// services.
 class AppState extends ChangeNotifier {
   AppState({
-    ProjectRepository? repository,
     AuthApi? authApi,
     ProjectApi? projectApi,
     CommentApi? commentApi,
@@ -35,14 +32,12 @@ class AppState extends ChangeNotifier {
     this.projectsPageSize = 10,
     this.commentsPageSize = 10,
     this.favoritesPageSize = 10,
-  }) : _repository = repository ?? const AssetProjectRepository(),
-       _authApi = authApi ?? AuthApi(),
+  }) : _authApi = authApi ?? AuthApi(),
        _projectApi = projectApi ?? ProjectApi(),
        _commentApi = commentApi ?? CommentApi(),
        _favoriteApi = favoriteApi ?? FavoriteApi(),
        _tokenStore = tokenStore ?? InMemoryTokenStore();
 
-  final ProjectRepository _repository;
   final AuthApi _authApi;
   final ProjectApi _projectApi;
   final CommentApi _commentApi;
@@ -60,7 +55,6 @@ class AppState extends ChangeNotifier {
 
   AppStatus _status = AppStatus.loading;
   String? _errorMessage;
-  List<AppUser> _users = const [];
   AppUser? _currentUser;
   String? _authError;
 
@@ -180,7 +174,7 @@ class AppState extends ChangeNotifier {
   bool isTogglingFavorite(String projectId) =>
       _favoriteOperations.containsKey(projectId);
 
-  /// Loads the seed data and the first page of the public catalog.
+  /// Loads the first page of the public catalog from the project-service.
   ///
   /// Safe to call again to retry after an error.
   Future<void> load() async {
@@ -193,9 +187,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final data = await _repository.load();
-      _users = data.users;
-
       final result = await _projectApi.getProjects(
         page: 1,
         limit: projectsPageSize,
@@ -980,18 +971,6 @@ class AppState extends ChangeNotifier {
     }
     return null;
   }
-
-  AppUser? userById(String id) {
-    for (final user in _users) {
-      if (user.id == id) {
-        return user;
-      }
-    }
-    return null;
-  }
-
-  String ownerName(String ownerId) =>
-      userById(ownerId)?.displayName ?? 'Usuário desconhecido';
 
   List<Project> _uniqueProjects(Iterable<Project> projects) {
     final seen = <String>{};

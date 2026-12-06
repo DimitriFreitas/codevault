@@ -10,7 +10,6 @@ import 'package:codevault/services/api/api_exception.dart';
 import 'package:codevault/services/api/auth_api.dart';
 import 'package:codevault/services/api/comment_api.dart';
 import 'package:codevault/services/api/favorite_api.dart';
-import 'package:codevault/services/project_repository.dart';
 import 'package:codevault/services/token_store.dart';
 import 'package:codevault/state/app_state.dart';
 
@@ -104,14 +103,6 @@ String? headerOf(http.Request request, String name) {
   return null;
 }
 
-class EmptyRepository implements ProjectRepository {
-  const EmptyRepository();
-
-  @override
-  Future<AppData> load() async =>
-      const AppData(users: [], projects: [], comments: []);
-}
-
 AppState buildState({
   required CommentApi commentApi,
   AuthApi? authApi,
@@ -119,7 +110,6 @@ AppState buildState({
   int commentsPageSize = 2,
 }) {
   return AppState(
-    repository: const EmptyRepository(),
     commentApi: commentApi,
     favoriteApi: emptyFavoriteApi(),
     authApi: authApi ?? fakeAuthApi(),

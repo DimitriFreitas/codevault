@@ -54,7 +54,7 @@ flutter --version
 Clone o repositório e entre na pasta do backend:
 
 ```bash
-git clone https://github.com/<seu-usuario>/codevault.git
+git clone https://github.com/DimitriFreitas/codevault.git
 cd codevault/backend
 ```
 

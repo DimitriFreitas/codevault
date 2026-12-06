@@ -8,7 +8,6 @@ import 'services/api/auth_api.dart';
 import 'services/api/comment_api.dart';
 import 'services/api/favorite_api.dart';
 import 'services/api/project_api.dart';
-import 'services/project_repository.dart';
 import 'services/token_store.dart';
 import 'state/app_scope.dart';
 import 'state/app_state.dart';
@@ -23,16 +22,12 @@ void main() {
 class CodeVaultApp extends StatefulWidget {
   const CodeVaultApp({
     super.key,
-    this.repository,
     this.authApi,
     this.projectApi,
     this.commentApi,
     this.favoriteApi,
     this.tokenStore,
   });
-
-  /// Injectable data source for legacy seed data (used by tests).
-  final ProjectRepository? repository;
 
   /// Injectable authentication API (used by tests).
   final AuthApi? authApi;
@@ -60,7 +55,6 @@ class _CodeVaultAppState extends State<CodeVaultApp> {
   void initState() {
     super.initState();
     _state = AppState(
-      repository: widget.repository,
       authApi: widget.authApi,
       projectApi: widget.projectApi,
       commentApi: widget.commentApi,

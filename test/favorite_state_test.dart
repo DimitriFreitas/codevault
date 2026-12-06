@@ -8,7 +8,6 @@ import 'package:http/testing.dart';
 import 'package:codevault/services/api/api_client.dart';
 import 'package:codevault/services/api/auth_api.dart';
 import 'package:codevault/services/api/favorite_api.dart';
-import 'package:codevault/services/project_repository.dart';
 import 'package:codevault/services/token_store.dart';
 import 'package:codevault/state/app_state.dart';
 
@@ -122,14 +121,6 @@ String? headerOf(http.Request request, String name) {
   return null;
 }
 
-class EmptyRepository implements ProjectRepository {
-  const EmptyRepository();
-
-  @override
-  Future<AppData> load() async =>
-      const AppData(users: [], projects: [], comments: []);
-}
-
 AppState buildState({
   required FavoriteApi favoriteApi,
   AuthApi? authApi,
@@ -137,7 +128,6 @@ AppState buildState({
   int favoritesPageSize = 2,
 }) {
   return AppState(
-    repository: const EmptyRepository(),
     favoriteApi: favoriteApi,
     authApi: authApi ?? fakeAuthApi(),
     tokenStore: tokenStore ?? InMemoryTokenStore(),
@@ -658,7 +648,6 @@ void main() {
       final paths = <String>[];
       final tokens = <String?>[];
       final state = AppState(
-        repository: const EmptyRepository(),
         favoriteApi: favoriteApiWith(
           MockClient((request) async {
             paths.add(request.url.path);
@@ -720,7 +709,6 @@ void main() {
     test('resposta atrasada de outro usuário é descartada', () async {
       final firstCompleter = Completer<http.Response>();
       final state = AppState(
-        repository: const EmptyRepository(),
         favoriteApi: favoriteApiWith(
           MockClient((request) async {
             if (request.url.path.startsWith('/users/u1/')) {

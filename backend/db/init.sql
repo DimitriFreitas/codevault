@@ -1,6 +1,6 @@
 -- CodeVault initial schema and seed data.
--- Source of truth for seeded records: assets/data/*.json (read-only in Flutter).
--- IDs and project status values are preserved exactly as in the JSON files.
+-- Seed records are derived from assets/data/*.json (read-only in Flutter).
+-- User passwords are stored as Argon2id hashes; no plaintext credentials here.
 
 CREATE DATABASE IF NOT EXISTS codevault
   CHARACTER SET utf8mb4
@@ -84,11 +84,11 @@ CREATE TABLE IF NOT EXISTS favorites (
     ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Seed data (exact values from assets/data/users.json)
+-- Seed users with Argon2id password hashes
 INSERT INTO users (id, name, username, password) VALUES
-  ('u1', 'Ana Souza', 'ana.souza', 'ana123'),
-  ('u2', 'Bruno Lima', 'bruno.lima', 'bruno123'),
-  ('u3', 'Carla Mendes', 'carla.mendes', 'carla123');
+  ('u1', 'Ana Souza', 'ana.souza', '$argon2id$v=19$m=65536,t=3,p=4$QFCRhpZdjjA1lgWWZRTY6g$SN13EhSe5gttyXgBtDxXOlzYewZGC2gRuU9cIyJ+5KQ'),
+  ('u2', 'Bruno Lima', 'bruno.lima', '$argon2id$v=19$m=65536,t=3,p=4$0y+4aZKq/74lAf0w88pBAQ$s769ZNrYj2cReXgKDuRWU30vvKGLAA6zmMZ44aFwxgQ'),
+  ('u3', 'Carla Mendes', 'carla.mendes', '$argon2id$v=19$m=65536,t=3,p=4$9u4CGJf/acMcPLXqrankbg$To/uq1L4tLnHh1g/KNSrponWnt3vFRoFGPvWoKX/3OE');
 
 -- Seed data (exact values from assets/data/projects.json)
 INSERT INTO projects (id, name, description, status, owner_id) VALUES

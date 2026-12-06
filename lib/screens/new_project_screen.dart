@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/model_parsing.dart';
 import '../models/project.dart';
+import '../services/api/api_exception.dart';
 import '../state/app_scope.dart';
 
 /// Form to register a new project. Pops with `true` on success.
@@ -18,6 +20,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   final _languagesController = TextEditingController();
   final _technologiesController = TextEditingController();
   ProjectStatus _status = ProjectStatus.planning;
+  bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -42,17 +46,59 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     return null;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_isSubmitting) {
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    AppScope.read(context).addProject(
-      name: _nameController.text,
-      description: _descriptionController.text,
-      languages: _parseList(_languagesController.text),
-      technologies: _parseList(_technologiesController.text),
-      status: _status,
-    );
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await AppScope.read(context).addProject(
+        name: _nameController.text,
+        description: _descriptionController.text,
+        languages: _parseList(_languagesController.text),
+        technologies: _parseList(_technologiesController.text),
+        status: _status,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = error.message;
+      });
+      return;
+    } on DataParseException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = error.message;
+      });
+      return;
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = 'Não foi possível cadastrar o projeto.';
+      });
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
     Navigator.of(context).pop(true);
   }
 
@@ -143,11 +189,25 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                     ),
                 ],
               ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  _errorMessage!,
+                  key: const Key('project_error'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 32),
               FilledButton.icon(
                 key: const Key('project_submit'),
-                onPressed: _submit,
-                icon: const Icon(Icons.check),
+                onPressed: _isSubmitting ? null : _submit,
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check),
                 label: const Text('Cadastrar projeto'),
               ),
             ],

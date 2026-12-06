@@ -229,11 +229,15 @@ def create_app() -> Flask:
     @app.get("/users/<user_id>/projects")
     def list_user_projects(user_id: str):
         try:
-            require_auth_user_id()
+            auth_user_id = require_auth_user_id()
         except AuthTokenError as exc:
             return error(str(exc), 401)
         except RuntimeError as exc:
             return error(str(exc), 500)
+
+        if user_id != auth_user_id:
+            return error("Você não tem permissão para acessar projetos de outro usuário.", 403)
+
         return list_projects_page("p.owner_id = %s", (user_id,))
 
     @app.post("/projects")

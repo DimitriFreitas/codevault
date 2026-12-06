@@ -12,10 +12,22 @@ class ProjectStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (background, foreground) = switch (status) {
-      ProjectStatus.planning => (scheme.secondaryContainer, scheme.onSecondaryContainer),
-      ProjectStatus.inDevelopment => (scheme.primaryContainer, scheme.onPrimaryContainer),
-      ProjectStatus.paused => (scheme.tertiaryContainer, scheme.onTertiaryContainer),
-      ProjectStatus.completed => (scheme.surfaceContainerHighest, scheme.onSurfaceVariant),
+      ProjectStatus.planning => (
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+      ),
+      ProjectStatus.inDevelopment => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      ProjectStatus.paused => (
+        scheme.tertiaryContainer,
+        scheme.onTertiaryContainer,
+      ),
+      ProjectStatus.completed => (
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+      ),
     };
 
     return Container(
@@ -26,10 +38,8 @@ class ProjectStatusChip extends StatelessWidget {
       ),
       child: Text(
         status.label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w600,
-            ),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
       ),
     );
   }

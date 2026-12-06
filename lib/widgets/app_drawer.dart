@@ -28,16 +28,15 @@ class AppDrawer extends StatelessWidget {
                 Text(
                   'CodeVault',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   user?.displayName ?? 'Visitante',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                      ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onPrimaryContainer),
                 ),
               ],
             ),
@@ -123,14 +122,18 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
-  void _logout(BuildContext context) {
+  Future<void> _logout(BuildContext context) async {
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final state = AppScope.read(context);
     navigator.pop();
-    state.logout();
+
+    await state.logout();
+
+    if (!navigator.mounted) {
+      return;
+    }
     navigator.popUntil((route) => route.isFirst);
-    ScaffoldMessenger.of(navigator.context).showSnackBar(
-      const SnackBar(content: Text('Sessão encerrada.')),
-    );
+    messenger.showSnackBar(const SnackBar(content: Text('Sessão encerrada.')));
   }
 }

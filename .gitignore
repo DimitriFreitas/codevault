@@ -59,3 +59,23 @@ app.*.map.json
 /.github/copilot-instructions.md
 /.opencode/
 /docs/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment and credential files
+.env
+.env.local
+/backend/.env
+/backend/*.pem
+/backend/*.key
+/backend/credentials*.json
+
+# Database dumps and backups (never commit real data)
+*.sql.bak
+*.sql.gz
+*.dump
+*.dump.sql
+/backups/

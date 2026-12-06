@@ -18,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isSubmitting = false;
   String? _errorMessage;
 
   @override
@@ -27,23 +28,41 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_isSubmitting) {
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
+
     final state = AppScope.read(context);
-    final success = state.login(
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    final success = await state.login(
       _usernameController.text,
       _passwordController.text,
     );
-    if (!success) {
-      setState(() => _errorMessage = 'Usuário ou senha inválidos.');
+
+    if (!mounted) {
       return;
     }
+
+    if (!success) {
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = state.authError ?? 'Não foi possível entrar.';
+      });
+      return;
+    }
+
+    setState(() => _isSubmitting = false);
     final name = state.currentUser?.displayName ?? '';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Bem-vindo(a), $name!')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Bem-vindo(a), $name!')));
     Navigator.of(context).pop(true);
   }
 
@@ -114,6 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     key: const Key('login_username'),
                     controller: _usernameController,
+                    enabled: !_isSubmitting,
                     textInputAction: TextInputAction.next,
                     autocorrect: false,
                     decoration: const InputDecoration(
@@ -132,6 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     key: const Key('login_password'),
                     controller: _passwordController,
+                    enabled: !_isSubmitting,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
@@ -191,57 +212,22 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 24),
                   FilledButton(
                     key: const Key('login_submit'),
-                    onPressed: _submit,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      child: Text('Entrar'),
+                    onPressed: _isSubmitting ? null : _submit,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Entrar'),
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  const _DemoCredentials(),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Fictional credentials shown to make the mocked login usable.
-class _DemoCredentials extends StatelessWidget {
-  const _DemoCredentials();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const credentials = [
-      ('ana.souza', 'ana123'),
-      ('bruno.lima', 'bruno123'),
-      ('carla.mendes', 'carla123'),
-    ];
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Credenciais de demonstração',
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            for (final (username, password) in credentials)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text(
-                  '$username / $password',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-          ],
         ),
       ),
     );

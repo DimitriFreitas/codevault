@@ -5,6 +5,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from common.auth import AuthTokenError, decode_token, generate_token
+from common.passwords import verify_password
 
 
 def create_app() -> Flask:
@@ -73,7 +74,7 @@ def create_app() -> Flask:
             if conn is not None:
                 conn.close()
 
-        if user is None or user["password"] != password:
+        if user is None or not verify_password(user["password"], password):
             return error("Usuário ou senha inválidos.", 401)
 
         try:

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models/comment.dart';
+import '../services/api/api_exception.dart';
 import '../state/app_scope.dart';
+import '../state/app_state.dart';
 import '../utils/auth_guard.dart';
 import '../widgets/comment_tile.dart';
 import '../widgets/empty_state.dart';
@@ -10,15 +13,69 @@ import '../widgets/tag_chips.dart';
 /// Full project information plus the discussion thread.
 ///
 /// Comments are readable by everyone; composing one requires authentication.
-class ProjectDetailScreen extends StatelessWidget {
+class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
 
   final String projectId;
 
   @override
+  State<ProjectDetailScreen> createState() => _ProjectDetailScreenState();
+}
+
+class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
+  static const double _loadMoreThreshold = 320;
+
+  final ScrollController _scrollController = ScrollController();
+  String? _loadedProjectId;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_handleScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadedProjectId == widget.projectId) {
+      return;
+    }
+    _loadedProjectId = widget.projectId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppScope.read(context).loadComments(widget.projectId);
+      }
+    });
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    final state = AppScope.read(context);
+    final projectId = widget.projectId;
+    if (state.isLoadingComments(projectId) ||
+        !state.hasMoreComments(projectId) ||
+        state.isLoadingMoreComments(projectId) ||
+        state.commentsLoadMoreError(projectId) != null) {
+      return;
+    }
+    if (_scrollController.position.extentAfter < _loadMoreThreshold) {
+      state.loadMoreComments(projectId);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final project = state.projectById(projectId);
+    final project = state.projectById(widget.projectId);
 
     if (project == null) {
       return Scaffold(
@@ -31,7 +88,7 @@ class ProjectDetailScreen extends StatelessWidget {
       );
     }
 
-    final comments = state.commentsFor(projectId);
+    final comments = state.commentsFor(project.id);
     final isFavorite = state.isFavorite(project.id);
 
     return Scaffold(
@@ -49,12 +106,10 @@ class ProjectDetailScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            project.name,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+          Text(project.name, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -62,7 +117,7 @@ class ProjectDetailScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'por ${state.ownerName(project.ownerId)}',
+                  'por ${project.ownerName}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -86,28 +141,139 @@ class ProjectDetailScreen extends StatelessWidget {
           const Divider(height: 48),
           _SectionTitle('Comentários (${comments.length})'),
           const SizedBox(height: 8),
-          if (comments.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                'Nenhum comentário ainda. Seja o primeiro a comentar.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            )
-          else
-            for (final comment in comments)
-              CommentTile(
-                authorName: state.ownerName(comment.authorId),
-                content: comment.content,
-                createdAt: comment.createdAt,
-              ),
+          _buildComments(context, state, project.id, comments),
           const SizedBox(height: 16),
           _CommentComposer(projectId: project.id),
         ],
       ),
     );
+  }
+
+  Widget _buildComments(
+    BuildContext context,
+    AppState state,
+    String projectId,
+    List<Comment> comments,
+  ) {
+    final theme = Theme.of(context);
+    final isLoading = state.isLoadingComments(projectId);
+    final error = state.commentsError(projectId);
+
+    if (isLoading && comments.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              key: Key('comments_loading'),
+              strokeWidth: 2,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (error != null && comments.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              error,
+              key: const Key('comments_error'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('comments_retry'),
+              onPressed: () => state.loadComments(projectId),
+              child: const Text('Tentar novamente'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (comments.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          'Nenhum comentário ainda. Seja o primeiro a comentar.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final comment in comments)
+          CommentTile(
+            authorName: comment.authorName,
+            content: comment.content,
+            createdAt: comment.createdAt,
+          ),
+        _buildCommentsFooter(theme, state, projectId),
+      ],
+    );
+  }
+
+  Widget _buildCommentsFooter(
+    ThemeData theme,
+    AppState state,
+    String projectId,
+  ) {
+    if (state.isLoadingMoreComments(projectId)) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(
+              key: Key('comments_load_more_loading'),
+              strokeWidth: 2,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final error = state.commentsLoadMoreError(projectId);
+    if (error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              error,
+              key: const Key('comments_load_more_error'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('comments_load_more_retry'),
+              onPressed: () => state.loadMoreComments(projectId),
+              child: const Text('Tentar novamente'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox(height: 24);
   }
 
   Future<void> _toggleFavorite(BuildContext context, String projectId) async {
@@ -131,9 +297,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context)
-          .textTheme
-          .titleMedium
+      style: Theme.of(context).textTheme.titleMedium
           ?.copyWith(fontWeight: FontWeight.w600),
     );
   }
@@ -152,6 +316,8 @@ class _CommentComposer extends StatefulWidget {
 class _CommentComposerState extends State<_CommentComposer> {
   final _controller = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -159,17 +325,76 @@ class _CommentComposerState extends State<_CommentComposer> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_isSubmitting) {
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    final state = AppScope.read(context);
-    state.addComment(projectId: widget.projectId, content: _controller.text);
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await AppScope.read(context)
+          .addComment(projectId: widget.projectId, content: _controller.text);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = _submissionErrorMessage(error);
+      });
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
+
     _controller.clear();
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Comentário publicado.')),
-    );
+    setState(() => _isSubmitting = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Comentário publicado.')));
+  }
+
+  String _submissionErrorMessage(Object error) {
+    if (error is ApiException) {
+      switch (error.type) {
+        case ApiErrorType.network:
+          return 'Não foi possível conectar ao servidor.';
+        case ApiErrorType.timeout:
+          return 'A conexão excedeu o tempo limite. Tente novamente.';
+        case ApiErrorType.invalidResponse:
+          return 'Resposta inválida do servidor.';
+        case ApiErrorType.http:
+          if (error.statusCode == 401) {
+            return 'Sua sessão expirou. Entre novamente.';
+          }
+          if (error.statusCode == 403) {
+            return error.backendMessage ?? 'Acesso negado.';
+          }
+          if (error.statusCode == 404) {
+            return error.backendMessage ?? 'Projeto não encontrado.';
+          }
+          if (error.statusCode == 503) {
+            return 'Serviço indisponível no momento. Tente novamente mais tarde.';
+          }
+          if (error.statusCode != null && error.statusCode! >= 500) {
+            return 'Erro no servidor. Tente novamente mais tarde.';
+          }
+          final backendMessage = error.backendMessage;
+          if (backendMessage != null && backendMessage.isNotEmpty) {
+            return backendMessage;
+          }
+      }
+    }
+    return 'Não foi possível publicar o comentário.';
   }
 
   @override
@@ -208,6 +433,7 @@ class _CommentComposerState extends State<_CommentComposer> {
           TextFormField(
             key: const Key('comment_field'),
             controller: _controller,
+            enabled: !_isSubmitting,
             minLines: 2,
             maxLines: 4,
             textInputAction: TextInputAction.newline,
@@ -222,12 +448,27 @@ class _CommentComposerState extends State<_CommentComposer> {
               return null;
             },
           ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _errorMessage!,
+              key: const Key('comment_error'),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
           const SizedBox(height: 12),
           FilledButton.icon(
             key: const Key('comment_submit'),
-            onPressed: _submit,
-            icon: const Icon(Icons.send),
-            label: const Text('Publicar'),
+            onPressed: _isSubmitting ? null : _submit,
+            icon: _isSubmitting
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.send),
+            label: Text(_isSubmitting ? 'Publicando...' : 'Publicar'),
           ),
         ],
       ),

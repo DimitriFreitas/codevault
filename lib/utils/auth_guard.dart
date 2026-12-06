@@ -11,8 +11,8 @@ Future<bool> ensureAuthenticated(BuildContext context, {String? reason}) async {
   if (AppScope.read(context).isAuthenticated) {
     return true;
   }
-  final result = await Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => LoginScreen(reason: reason)),
-  );
+  final result = await Navigator.of(
+    context,
+  ).push<bool>(MaterialPageRoute(builder: (_) => LoginScreen(reason: reason)));
   return result ?? false;
 }

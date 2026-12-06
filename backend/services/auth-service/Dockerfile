@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY common /app/common
 COPY auth-service/app.py /app/app.py
+COPY auth-service/migrate_passwords.py /app/migrate_passwords.py
 
 EXPOSE 5000
 

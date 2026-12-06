@@ -4,7 +4,12 @@ import 'screens/favorites_screen.dart';
 import 'screens/my_projects_screen.dart';
 import 'screens/new_project_screen.dart';
 import 'screens/project_list_screen.dart';
+import 'services/api/auth_api.dart';
+import 'services/api/comment_api.dart';
+import 'services/api/favorite_api.dart';
+import 'services/api/project_api.dart';
 import 'services/project_repository.dart';
+import 'services/token_store.dart';
 import 'state/app_scope.dart';
 import 'state/app_state.dart';
 import 'widgets/error_view.dart';
@@ -16,10 +21,33 @@ void main() {
 
 /// Root widget: wires the [AppState] into the tree and defines the routes.
 class CodeVaultApp extends StatefulWidget {
-  const CodeVaultApp({super.key, this.repository});
+  const CodeVaultApp({
+    super.key,
+    this.repository,
+    this.authApi,
+    this.projectApi,
+    this.commentApi,
+    this.favoriteApi,
+    this.tokenStore,
+  });
 
-  /// Injectable data source (used by tests); defaults to the JSON assets.
+  /// Injectable data source for legacy seed data (used by tests).
   final ProjectRepository? repository;
+
+  /// Injectable authentication API (used by tests).
+  final AuthApi? authApi;
+
+  /// Injectable project API (used by tests).
+  final ProjectApi? projectApi;
+
+  /// Injectable comment API (used by tests).
+  final CommentApi? commentApi;
+
+  /// Injectable favorite API (used by tests).
+  final FavoriteApi? favoriteApi;
+
+  /// Injectable token storage (used by tests).
+  final TokenStore? tokenStore;
 
   @override
   State<CodeVaultApp> createState() => _CodeVaultAppState();
@@ -31,7 +59,14 @@ class _CodeVaultAppState extends State<CodeVaultApp> {
   @override
   void initState() {
     super.initState();
-    _state = AppState(repository: widget.repository)..load();
+    _state = AppState(
+      repository: widget.repository,
+      authApi: widget.authApi,
+      projectApi: widget.projectApi,
+      commentApi: widget.commentApi,
+      favoriteApi: widget.favoriteApi,
+      tokenStore: widget.tokenStore,
+    )..load();
   }
 
   @override
@@ -72,13 +107,13 @@ class _RootGate extends StatelessWidget {
     return switch (state.status) {
       AppStatus.loading => const _LoadingScreen(),
       AppStatus.error => Scaffold(
-          body: SafeArea(
-            child: ErrorView(
-              message: state.errorMessage ?? 'Erro ao carregar os dados.',
-              onRetry: state.load,
-            ),
+        body: SafeArea(
+          child: ErrorView(
+            message: state.errorMessage ?? 'Erro ao carregar os dados.',
+            onRetry: state.load,
           ),
         ),
+      ),
       AppStatus.ready => const ProjectListScreen(),
     };
   }

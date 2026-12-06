@@ -25,6 +25,10 @@ class ProjectListScreen extends StatelessWidget {
       ),
       body: ProjectList(
         projects: state.projects,
+        hasMore: state.hasMoreProjects,
+        isLoadingMore: state.isLoadingMoreProjects,
+        loadMoreError: state.projectsLoadMoreError,
+        onLoadMore: state.loadMoreProjects,
         emptyState: const EmptyState(
           icon: Icons.folder_off_outlined,
           title: 'Nenhum projeto cadastrado',

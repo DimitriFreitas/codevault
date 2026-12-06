@@ -3,20 +3,17 @@
     {
       "id": "u1",
       "name": "Ana Souza",
-      "username": "ana.souza",
-      "password": "ana123"
+      "username": "ana.souza"
     },
     {
       "id": "u2",
       "name": "Bruno Lima",
-      "username": "bruno.lima",
-      "password": "bruno123"
+      "username": "bruno.lima"
     },
     {
       "id": "u3",
       "name": "Carla Mendes",
-      "username": "carla.mendes",
-      "password": "carla123"
+      "username": "carla.mendes"
     }
   ]
 }

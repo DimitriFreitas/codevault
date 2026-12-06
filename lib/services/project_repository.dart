@@ -49,20 +49,28 @@ class AssetProjectRepository implements ProjectRepository {
       final commentsRoot = _decodeObject(sources[2], commentsPath);
 
       return AppData(
-        users: _decodeList(usersRoot, 'users', usersPath)
-            .map(AppUser.fromJson)
-            .toList(growable: false),
-        projects: _decodeList(projectsRoot, 'projects', projectsPath)
-            .map(Project.fromJson)
-            .toList(growable: false),
-        comments: _decodeList(commentsRoot, 'comments', commentsPath)
-            .map(Comment.fromJson)
-            .toList(growable: false),
+        users: _decodeList(
+          usersRoot,
+          'users',
+          usersPath,
+        ).map(AppUser.fromJson).toList(growable: false),
+        projects: _decodeList(
+          projectsRoot,
+          'projects',
+          projectsPath,
+        ).map(Project.fromJson).toList(growable: false),
+        comments: _decodeList(
+          commentsRoot,
+          'comments',
+          commentsPath,
+        ).map(Comment.fromJson).toList(growable: false),
       );
     } on DataParseException {
       rethrow;
     } on FormatException {
-      throw const DataParseException('Um dos arquivos de dados está corrompido.');
+      throw const DataParseException(
+        'Um dos arquivos de dados está corrompido.',
+      );
     } catch (_) {
       throw const DataParseException(
         'Não foi possível carregar os dados do aplicativo.',
@@ -85,12 +93,16 @@ class AssetProjectRepository implements ProjectRepository {
   ) {
     final value = root[key];
     if (value is List) {
-      return value.map((item) {
-        if (item is Map<String, dynamic>) {
-          return item;
-        }
-        throw DataParseException('Item inválido na lista "$key" de "$path".');
-      }).toList(growable: false);
+      return value
+          .map((item) {
+            if (item is Map<String, dynamic>) {
+              return item;
+            }
+            throw DataParseException(
+              'Item inválido na lista "$key" de "$path".',
+            );
+          })
+          .toList(growable: false);
     }
     throw DataParseException('Chave "$key" ausente no arquivo "$path".');
   }

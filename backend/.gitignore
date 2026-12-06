@@ -1,1 +1,21 @@
+# Local environment file (never commit real credentials)
 .env
+.env.*
+!.env.example
+
+# Python build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Database dumps and backups
+*.sql.bak
+*.sql.gz
+*.dump
+*.dump.sql
+backups/
+
+# Credentials
+*.pem
+*.key
+credentials*.json

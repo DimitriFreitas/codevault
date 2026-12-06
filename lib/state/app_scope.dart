@@ -7,11 +7,8 @@ import 'app_state.dart';
 /// Uses the built-in [InheritedNotifier], so widgets that call [of] rebuild
 /// whenever the state notifies its listeners.
 class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({
-    super.key,
-    required AppState state,
-    required super.child,
-  }) : super(notifier: state);
+  const AppScope({super.key, required AppState state, required super.child})
+    : super(notifier: state);
 
   /// Returns the state and subscribes the caller to changes.
   static AppState of(BuildContext context) {

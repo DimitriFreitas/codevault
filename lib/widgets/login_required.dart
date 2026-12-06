@@ -26,10 +26,7 @@ class LoginRequiredView extends StatelessWidget {
               color: theme.colorScheme.outline,
             ),
             const SizedBox(height: 16),
-            Text(
-              'Acesso restrito',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('Acesso restrito', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
               message,

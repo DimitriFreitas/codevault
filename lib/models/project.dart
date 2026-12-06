@@ -33,6 +33,7 @@ class Project {
     required this.technologies,
     required this.status,
     required this.ownerId,
+    required this.ownerName,
   });
 
   final String id;
@@ -43,6 +44,9 @@ class Project {
   final ProjectStatus status;
   final String ownerId;
 
+  /// Display name of the owner, as returned by the project-service.
+  final String ownerName;
+
   factory Project.fromJson(Map<String, dynamic> json) {
     return Project(
       id: requireString(json, 'id'),
@@ -52,6 +56,7 @@ class Project {
       technologies: requireStringList(json, 'technologies'),
       status: ProjectStatus.parse(json['status'] as String?),
       ownerId: requireString(json, 'ownerId'),
+      ownerName: requireString(json, 'ownerName'),
     );
   }
 }

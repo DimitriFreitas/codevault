@@ -7,7 +7,8 @@
       "languages": ["Dart"],
       "technologies": ["Flutter", "Material 3"],
       "status": "inDevelopment",
-      "ownerId": "u1"
+      "ownerId": "u1",
+      "ownerName": "Ana Souza"
     },
     {
       "id": "p2",
@@ -16,7 +17,8 @@
       "languages": ["TypeScript"],
       "technologies": ["Node.js", "Express", "PostgreSQL"],
       "status": "completed",
-      "ownerId": "u2"
+      "ownerId": "u2",
+      "ownerName": "Bruno Lima"
     },
     {
       "id": "p3",
@@ -25,7 +27,8 @@
       "languages": ["Python"],
       "technologies": ["Tkinter", "SQLite"],
       "status": "completed",
-      "ownerId": "u3"
+      "ownerId": "u3",
+      "ownerName": "Carla Mendes"
     },
     {
       "id": "p4",
@@ -34,7 +37,8 @@
       "languages": ["HTML", "CSS", "JavaScript"],
       "technologies": ["Vite", "Netlify"],
       "status": "planning",
-      "ownerId": "u1"
+      "ownerId": "u1",
+      "ownerName": "Ana Souza"
     },
     {
       "id": "p5",
@@ -43,7 +47,8 @@
       "languages": ["C"],
       "technologies": ["Makefile", "Ncurses"],
       "status": "paused",
-      "ownerId": "u2"
+      "ownerId": "u2",
+      "ownerName": "Bruno Lima"
     },
     {
       "id": "p6",
@@ -52,7 +57,8 @@
       "languages": ["Python", "JavaScript"],
       "technologies": ["Pandas", "Plotly", "D3.js"],
       "status": "inDevelopment",
-      "ownerId": "u3"
+      "ownerId": "u3",
+      "ownerName": "Carla Mendes"
     }
   ]
 }
